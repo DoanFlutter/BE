@@ -1,0 +1,100 @@
+import * as activityService from "../services/activity.service.js";
+
+export const getActivities = async (req, res) => {
+  try {
+    const { search, categoryId, status } = req.query;
+
+    const activities = await activityService.getActivities(
+      search,
+      categoryId,
+      status
+    );
+
+    return res.status(200).json({
+      data: activities,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: "Internal server error",
+    });
+  }
+};
+
+export const getActivityById = async (req, res) => {
+  try {
+    const activity = await activityService.getActivityById(req.params.id);
+
+    return res.status(200).json({
+      data: activity,
+    });
+  } catch (error) {
+    if (error.message === "Activity not found") {
+      return res.status(404).json({
+        message: error.message,
+      });
+    }
+
+    return res.status(500).json({
+      message: "Internal server error",
+    });
+  }
+};
+
+export const createActivity = async (req, res) => {
+  try {
+    const activity = await activityService.createActivity(req.body);
+
+    return res.status(201).json({
+      message: "Activity created successfully",
+      data: activity,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: "Internal server error",
+    });
+  }
+};
+
+export const updateActivity = async (req, res) => {
+  try {
+    const activity = await activityService.updateActivity(
+      req.params.id,
+      req.body
+    );
+
+    return res.status(200).json({
+      message: "Activity updated successfully",
+      data: activity,
+    });
+  } catch (error) {
+    if (error.message === "Activity not found") {
+      return res.status(404).json({
+        message: error.message,
+      });
+    }
+
+    return res.status(500).json({
+      message: "Internal server error",
+    });
+  }
+};
+
+export const deleteActivity = async (req, res) => {
+  try {
+    await activityService.deleteActivity(req.params.id);
+
+    return res.status(200).json({
+      message: "Activity deleted successfully",
+    });
+  } catch (error) {
+    if (error.message === "Activity not found") {
+      return res.status(404).json({
+        message: error.message,
+      });
+    }
+
+    return res.status(500).json({
+      message: "Internal server error",
+    });
+  }
+};
