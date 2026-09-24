@@ -15,9 +15,7 @@ const register = async (req, res) => {
       full_name,
       email,
       phone,
-      password,
-      req.body.device || "Flutter",
-      req.ip
+      password
     );
 
     return res.status(201).json({
@@ -42,16 +40,16 @@ const register = async (req, res) => {
 
 const login = async (req, res) => {
   try {
-    const { email, password, device } = req.body;
+    const { student_code, password, device } = req.body;
 
-    if (!email || !password) {
+    if (!student_code || !password) {
       return res.status(400).json({
-        message: "Email and password are required",
+        message: "Student code and password are required",
       });
     }
 
     const result = await authService.login(
-      email,
+      student_code,
       password,
       device || "Flutter",
       req.ip

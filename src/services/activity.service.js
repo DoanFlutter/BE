@@ -1,6 +1,8 @@
 import Activity from "../models/activity.model.js";
 import Register from "../models/register.model.js";
 
+import { uploadImage } from "./cloudinary.service.js";
+
 export const getActivities = async (search, categoryId, status) => {
   const filter = {};
 
@@ -34,19 +36,32 @@ export const getActivityById = async (activityId) => {
   return activity;
 };
 
-export const createActivity = async (data) => {
+export const createActivity = async (data, file) => {
+  if (file) {
+    const result = await uploadImage(file);
+
+    data.image_url = result.secure_url;
+  }
+
   return await Activity.create(data);
 };
 
-export const updateActivity = async (activityId, data) => {
-  const activity = await Activity.findByIdAndUpdate(activityId, data, {
-    new: true,
-    runValidators: true,
-  });
+export const updateActivity = async (activityId, data, file) => {
+  const activity = await Activity.findById(activityId);
 
   if (!activity) {
     throw new Error("Activity not found");
   }
+
+  if (file) {
+    const result = await uploadImage(file);
+
+    data.image_url = result.secure_url;
+  }
+
+  Object.assign(activity, data);
+
+  await activity.save();
 
   return activity;
 };

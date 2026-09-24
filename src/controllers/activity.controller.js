@@ -42,7 +42,7 @@ export const getActivityById = async (req, res) => {
 
 export const createActivity = async (req, res) => {
   try {
-    const activity = await activityService.createActivity(req.body);
+    const activity = await activityService.createActivity(req.body, req.file);
 
     return res.status(201).json({
       message: "Activity created successfully",
@@ -59,7 +59,8 @@ export const updateActivity = async (req, res) => {
   try {
     const activity = await activityService.updateActivity(
       req.params.id,
-      req.body
+      req.body,
+      req.file
     );
 
     return res.status(200).json({

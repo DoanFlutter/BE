@@ -32,9 +32,7 @@ export const register = async (
   full_name,
   email,
   phone,
-  password,
-  device,
-  ipAddress
+  password
 ) => {
   const existingUser = await User.findOne({
     $or: [{ email }, { student_code }],
@@ -61,12 +59,7 @@ export const register = async (
     role: "student",
   });
 
-  const session = await createSession(user, device, ipAddress);
-
-  const accessToken = generateAccessToken(user, session._id);
-
   return {
-    accessToken,
     user: {
       id: user._id,
       student_code: user.student_code,
@@ -78,17 +71,17 @@ export const register = async (
   };
 };
 
-export const login = async (email, password, device, ipAddress) => {
-  const user = await User.findOne({ email });
+export const login = async (student_code, password, device, ipAddress) => {
+  const user = await User.findOne({ student_code });
 
   if (!user) {
-    throw new Error("Invalid email or password");
+    throw new Error("Invalid student code or password");
   }
 
   const isPasswordValid = await bcrypt.compare(password, user.password);
 
   if (!isPasswordValid) {
-    throw new Error("Invalid email or password");
+    throw new Error("Invalid student code or password");
   }
 
   const session = await createSession(user, device, ipAddress);
