@@ -2,7 +2,7 @@ import * as authService from "../services/auth.service.js";
 
 const register = async (req, res) => {
   try {
-    const { student_code, full_name, email, phone, password } = req.body;
+    const { student_code, full_name, email, phone, password, role } = req.body;
 
     if (!student_code || !full_name || !email || !phone || !password) {
       return res.status(400).json({
@@ -15,7 +15,8 @@ const register = async (req, res) => {
       full_name,
       email,
       phone,
-      password
+      password,
+      role
     );
 
     return res.status(201).json({

@@ -3,22 +3,25 @@ import Register from "../models/register.model.js";
 
 import { uploadImage } from "./cloudinary.service.js";
 
-export const getActivities = async (search, categoryId, status) => {
+const STUDENT_VISIBLE_STATUSES = ["ongoing", "completed", "cancelled"];
+
+export const getActivities = async ({ search, categoryId, status, role }) => {
   const filter = {};
 
   if (search) {
-    filter.title = {
-      $regex: search,
-      $options: "i",
-    };
+    filter.title = { $regex: search, $options: "i" };
   }
 
   if (categoryId) {
     filter.category_id = categoryId;
   }
 
-  if (status) {
-    filter.status = status;
+  if (role === "admin") {
+    if (status) filter.status = status;
+  } else {
+    filter.status = STUDENT_VISIBLE_STATUSES.includes(status)
+      ? status
+      : "ongoing";
   }
 
   return await Activity.find(filter)

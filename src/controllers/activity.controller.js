@@ -4,16 +4,18 @@ export const getActivities = async (req, res) => {
   try {
     const { search, categoryId, status } = req.query;
 
-    const activities = await activityService.getActivities(
+    const activities = await activityService.getActivities({
       search,
       categoryId,
-      status
-    );
+      status,
+      role: req.user.role,
+    });
 
     return res.status(200).json({
       data: activities,
     });
   } catch (error) {
+    console.error("getActivities error:", error);
     return res.status(500).json({
       message: "Internal server error",
     });
@@ -49,6 +51,7 @@ export const createActivity = async (req, res) => {
       data: activity,
     });
   } catch (error) {
+    console.error("createActivity error:", error);
     return res.status(500).json({
       message: "Internal server error",
     });

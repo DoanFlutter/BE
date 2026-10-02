@@ -32,7 +32,8 @@ export const register = async (
   full_name,
   email,
   phone,
-  password
+  password,
+  role
 ) => {
   const existingUser = await User.findOne({
     $or: [{ email }, { student_code }],
@@ -56,7 +57,7 @@ export const register = async (
     email,
     phone,
     password: hashedPassword,
-    role: "student",
+    role: role ?? "student",
   });
 
   return {

@@ -19,6 +19,12 @@ const activitySchema = new mongoose.Schema(
       trim: true,
     },
 
+    content: {
+      type: String,
+      trim: true,
+      required: true,
+    },
+
     image_url: {
       type: String,
       trim: true,
