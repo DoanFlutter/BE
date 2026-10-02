@@ -43,8 +43,6 @@ const login = async (req, res) => {
   try {
     const { student_code, password, device } = req.body;
 
-    console.log("Request body:", req.body);
-
     if (!student_code || !password) {
       return res.status(400).json({
         message: "Student code and password are required",
