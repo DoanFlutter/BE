@@ -42,6 +42,8 @@ const login = async (req, res) => {
   try {
     const { student_code, password, device } = req.body;
 
+    console.log("Request body:", req.body);
+
     if (!student_code || !password) {
       return res.status(400).json({
         message: "Student code and password are required",
@@ -60,7 +62,8 @@ const login = async (req, res) => {
       data: result,
     });
   } catch (error) {
-    if (error.message === "Invalid email or password") {
+    console.error("Login error:", error);
+    if (error.message === "Invalid student code or password") {
       return res.status(401).json({
         message: error.message,
       });

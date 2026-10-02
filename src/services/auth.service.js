@@ -12,7 +12,7 @@ export const generateAccessToken = (user, sessionId) => {
     },
     process.env.ACCESS_TOKEN_SECRET,
     {
-      expiresIn: process.env.ACCESS_TOKEN_EXPIRES_IN,
+      expiresIn: process.env.ACCESS_TOKEN_TTL,
     }
   );
 };
@@ -74,11 +74,15 @@ export const register = async (
 export const login = async (student_code, password, device, ipAddress) => {
   const user = await User.findOne({ student_code });
 
+  console.log("User found:", user);
+
   if (!user) {
     throw new Error("Invalid student code or password");
   }
 
   const isPasswordValid = await bcrypt.compare(password, user.password);
+
+  console.log("Is password valid:", isPasswordValid);
 
   if (!isPasswordValid) {
     throw new Error("Invalid student code or password");
