@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken";
+import Session from "../models/session.model.js";
 
-const authMiddleware = (req, res, next) => {
+const authMiddleware = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
 
@@ -14,6 +15,8 @@ const authMiddleware = (req, res, next) => {
 
     const decoded = jwt.verify(accessToken, process.env.ACCESS_TOKEN_SECRET);
 
+    const session = await Session.exists({ _id: decoded.sessionId, user_id: decoded.userId });
+    if (!session) return res.status(401).json({ message: "Session expired" });
     req.user = decoded;
 
     next();

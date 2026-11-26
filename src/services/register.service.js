@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import Activity from "../models/activity.model.js";
 import Register from "../models/register.model.js";
 
@@ -8,6 +9,7 @@ export const getMyRegisters = async (userId) => {
 };
 
 export const createRegister = async (userId, activityId) => {
+  if (!mongoose.isValidObjectId(activityId)) throw new Error('Activity not found');
   const activity = await Activity.findById(activityId);
 
   if (!activity) {
@@ -18,7 +20,7 @@ export const createRegister = async (userId, activityId) => {
     throw new Error("Activity is not available for registration");
   }
 
-  if (registration_deadline >= start_time) {
+  if (activity.registration_deadline >= activity.start_time) {
     throw new Error("Registration deadline must be before activity start time");
   }
 
@@ -59,6 +61,7 @@ export const createRegister = async (userId, activityId) => {
 };
 
 export const cancelRegister = async (userId, activityId) => {
+  if (!mongoose.isValidObjectId(activityId)) throw new Error('Registration not found');
   const registration = await Register.findOneAndUpdate(
     {
       user_id: userId,
