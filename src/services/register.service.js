@@ -1,11 +1,12 @@
 import mongoose from "mongoose";
 import Activity from "../models/activity.model.js";
 import Register from "../models/register.model.js";
+import Notification from "../models/notification.model.js";
 
 export const getMyRegisters = async (userId) => {
   return await Register.find({ user_id: userId })
-    .populate("activity_id")
-    .sort({ createdAt: -1 });
+    .populate({ path: "activity_id", populate: { path: "category_id" } })
+    .sort({ updatedAt: -1 });
 };
 
 export const createRegister = async (userId, activityId) => {
@@ -57,6 +58,7 @@ export const createRegister = async (userId, activityId) => {
         activity_id: activityId,
       });
 
+  await Notification.create({ user_id: userId, activity_id: activityId, title: "Đăng ký thành công", message: activity.title, type: "success" }).catch(error => console.error("Notification creation failed", error.message));
   return await registration.populate("activity_id");
 };
 
@@ -76,5 +78,7 @@ export const cancelRegister = async (userId, activityId) => {
     throw new Error("Registration not found");
   }
 
+  const activity = await Activity.findById(activityId).select("title");
+  await Notification.create({ user_id: userId, activity_id: activityId, title: "Hủy đăng ký thành công", message: activity?.title ?? "Hoạt động", type: "success" }).catch(error => console.error("Notification creation failed", error.message));
   return registration;
 };

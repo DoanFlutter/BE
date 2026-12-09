@@ -10,7 +10,7 @@ export const getActivities = async ({ search, categoryId, status, role, userId }
   const filter = {};
 
   if (search) {
-    filter.title = { $regex: String(search).replace(/[.*+?^$\x7b\x7d()|[\]\\]/g, "\\filter.title = { $regex: search, $options: "i" };"), $options: "i" };
+    filter.title = { $regex: String(search).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
   }
 
   if (categoryId) {

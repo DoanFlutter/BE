@@ -1,6 +1,6 @@
 # Student API
-Fix registration deadline references and protect logout; session revocation is enforced.
-POST /auth/register now requires an admin token (existing accounts can still log in).
-GET /auth/me, PATCH /auth/me (full_name,email,phone), POST /auth/change-password (current_password,new_password, minimum 6 characters) added. Password changes revoke all sessions.
-Activity list/detail return registered_count and is_registered. No notification collection added.
-Capacity check is not transaction-safe under concurrent requests; acceptable only for a low-concurrency demo until improved. Integration tests with MongoDB still required.
+Use with FE branch feature/student-fe-completion.
+Auth: login/logout, GET/PATCH me, change-password. Registration: GET /registers/my, POST /registers (activity_id), DELETE /registers/:activityId.
+Notifications: GET /notifications, GET /notifications/unread-count, PATCH /notifications/read-all, PATCH /notifications/:id/read. All scoped to authenticated user. Registration events create server notifications. Notification writes are best effort; no push delivery.
+Activity list/detail include registered_count and is_registered. Account creation requires admin token. No admin UI changes.
+Capacity check still has a concurrent-request race. MongoDB integration testing required.
