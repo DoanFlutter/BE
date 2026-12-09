@@ -4,6 +4,8 @@ import Register from "../models/register.model.js";
 import Category from "../models/category.model.js";
 
 import { uploadImage } from "./cloudinary.service.js";
+import { describeActivityChanges } from "./activity-change.js";
+import { notifyRegisteredStudents } from "./notification.service.js";
 
 const STUDENT_VISIBLE_STATUSES = ["ongoing", "completed", "cancelled"];
 
@@ -62,27 +64,36 @@ export const createActivity = async (data, file) => {
 };
 
 export const updateActivity = async (activityId, data, file) => {
+  if (!mongoose.isValidObjectId(activityId)) throw new Error("Activity not found");
   const activity = await Activity.findById(activityId);
 
   if (!activity) {
     throw new Error("Activity not found");
   }
 
-  if (file) {
-    const result = await uploadImage(file);
-
-    data.image_url = result.secure_url;
-  }
-
+  const before = activity.toObject();
   data = pickActivityFields(data);
   await validateActivity({ ...activity.toObject(), ...data });
   const count = await Register.countDocuments({ activity_id: activityId, status: 'registered' });
   if (Number(data.max_participants ?? activity.max_participants) < count) throw badRequest('Số lượng tối đa không được nhỏ hơn số sinh viên đã đăng ký');
+  if (file) {
+    const result = await uploadImage(file);
+    data.image_url = result.secure_url;
+  }
   Object.assign(activity, data);
-
   await activity.save();
-
-  return activity;
+  const notification = describeActivityChanges(before, activity.toObject());
+  let notificationCount = 0;
+  let notificationWarning = null;
+  if (notification) {
+    try {
+      notificationCount = await notifyRegisteredStudents(activity._id, notification);
+    } catch (error) {
+      console.error('Activity notification failed:', error.message);
+      notificationWarning = 'Đã lưu hoạt động nhưng chưa xác nhận gửi đủ thông báo.';
+    }
+  }
+  return { activity, notificationCount, notificationWarning };
 };
 
 export const deleteActivity = async (activityId) => {
