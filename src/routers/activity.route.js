@@ -2,6 +2,7 @@ import express from "express";
 
 import {
   getActivities,
+  getParticipants,
   getActivityById,
   createActivity,
   updateActivity,
@@ -14,6 +15,7 @@ const activityRouter = express.Router();
 
 activityRouter.get("/", getActivities);
 
+activityRouter.get("/:id/participants", roleMiddleware("admin"), getParticipants);
 activityRouter.get("/:id", getActivityById);
 
 activityRouter.post(

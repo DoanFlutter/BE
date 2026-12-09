@@ -31,6 +31,7 @@ export const getActivityById = async (req, res) => {
       data: activity,
     });
   } catch (error) {
+    if (error.status === 400 || error.name === "ValidationError" || error.name === "CastError") return res.status(400).json({ message: error.message });
     if (error.message === "Activity not found") {
       return res.status(404).json({
         message: error.message,
@@ -52,6 +53,7 @@ export const createActivity = async (req, res) => {
       data: activity,
     });
   } catch (error) {
+    if (error.status === 400 || error.name === "ValidationError" || error.name === "CastError") return res.status(400).json({ message: error.message });
     console.error("createActivity error:", error);
     return res.status(500).json({
       message: "Internal server error",
@@ -101,5 +103,14 @@ export const deleteActivity = async (req, res) => {
     return res.status(500).json({
       message: "Internal server error",
     });
+  }
+};
+
+export const getParticipants = async (req, res) => {
+  try {
+    return res.json({ data: await activityService.getParticipants(req.params.id) });
+  } catch (error) {
+    if (error.message === "Activity not found") return res.status(404).json({ message: error.message });
+    return res.status(500).json({ message: "Internal server error" });
   }
 };
