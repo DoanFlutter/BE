@@ -32,8 +32,10 @@ export const createRegister = async (req, res) => {
       "Registration deadline has passed",
       "Already registered for this activity",
       "Activity is full",
+      "Registration deadline must be before activity start time",
     ];
 
+    if (error.code === 11000) return res.status(400).json({ message: 'Already registered for this activity' });
     if (clientErrors.includes(error.message)) {
       return res.status(error.message === "Activity not found" ? 404 : 400).json({
         message: error.message,

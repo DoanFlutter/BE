@@ -9,6 +9,7 @@ export const getActivities = async (req, res) => {
       categoryId,
       status,
       role: req.user.role,
+      userId: req.user.userId,
     });
 
     return res.status(200).json({
@@ -24,7 +25,7 @@ export const getActivities = async (req, res) => {
 
 export const getActivityById = async (req, res) => {
   try {
-    const activity = await activityService.getActivityById(req.params.id);
+    const activity = await activityService.getActivityById(req.params.id, req.user.role, req.user.userId);
 
     return res.status(200).json({
       data: activity,

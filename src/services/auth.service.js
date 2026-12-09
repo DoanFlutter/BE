@@ -105,3 +105,18 @@ export const login = async (student_code, password, device, ipAddress) => {
 export const logout = async (sessionId) => {
   await Session.findByIdAndDelete(sessionId);
 };
+
+const publicUser = user => user ? ({
+  id: user._id, student_code: user.student_code, full_name: user.full_name,
+  email: user.email, phone: user.phone, role: user.role,
+}) : null;
+
+export const getMe = async userId => publicUser(await User.findById(userId));
+export const updateMe = async (userId, data) => publicUser(await User.findByIdAndUpdate(userId, data, { new: true, runValidators: true }));
+export const changePassword = async (userId, currentPassword, newPassword) => {
+  const user = await User.findById(userId);
+  if (!user || !await bcrypt.compare(currentPassword, user.password)) throw new Error("Incorrect password");
+  user.password = await bcrypt.hash(newPassword, 10);
+  await user.save();
+  await Session.deleteMany({ user_id: userId });
+};
