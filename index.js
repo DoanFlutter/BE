@@ -1,4 +1,6 @@
 import express from "express";
+import { createServer } from "node:http";
+import { initSocket } from "./src/configs/socket.js";
 import cors from "cors";
 import dotenv from "dotenv";
 import connectDB from "./src/configs/mongo.js";
@@ -17,6 +19,8 @@ app.use("/api", mainRouter);
 
 connectDB();
 
-app.listen(PORT, () => {
+const server = createServer(app);
+initSocket(server);
+server.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}`);
 });

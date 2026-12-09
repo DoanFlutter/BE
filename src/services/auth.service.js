@@ -2,6 +2,7 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import Session from "../models/session.model.js";
 import User from "../models/user.model.js";
+import { disconnectSession, disconnectUser } from "../configs/socket.js";
 
 export const generateAccessToken = (user, sessionId) => {
   return jwt.sign(
@@ -104,6 +105,7 @@ export const login = async (student_code, password, device, ipAddress) => {
 
 export const logout = async (sessionId) => {
   await Session.findByIdAndDelete(sessionId);
+  disconnectSession(sessionId);
 };
 
 const publicUser = user => user ? ({
@@ -119,4 +121,5 @@ export const changePassword = async (userId, currentPassword, newPassword) => {
   user.password = await bcrypt.hash(newPassword, 10);
   await user.save();
   await Session.deleteMany({ user_id: userId });
+  disconnectUser(userId);
 };
