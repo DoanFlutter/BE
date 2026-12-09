@@ -63,7 +63,7 @@ export const createActivity = async (req, res) => {
 
 export const updateActivity = async (req, res) => {
   try {
-    const activity = await activityService.updateActivity(
+    const { activity, notificationCount, notificationWarning } = await activityService.updateActivity(
       req.params.id,
       req.body,
       req.file
@@ -72,8 +72,11 @@ export const updateActivity = async (req, res) => {
     return res.status(200).json({
       message: "Activity updated successfully",
       data: activity,
+      notification_count: notificationCount,
+      notification_warning: notificationWarning,
     });
   } catch (error) {
+    if (error.status === 400 || error.name === "ValidationError" || error.name === "CastError") return res.status(400).json({ message: error.message });
     if (error.message === "Activity not found") {
       return res.status(404).json({
         message: error.message,
