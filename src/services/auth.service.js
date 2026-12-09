@@ -3,6 +3,7 @@ import jwt from "jsonwebtoken";
 import Session from "../models/session.model.js";
 import User from "../models/user.model.js";
 import { disconnectSession, disconnectUser } from "../configs/socket.js";
+import { createNotification } from "./notification.service.js";
 
 export const generateAccessToken = (user, sessionId) => {
   return jwt.sign(
@@ -114,7 +115,31 @@ const publicUser = user => user ? ({
 }) : null;
 
 export const getMe = async userId => publicUser(await User.findById(userId));
-export const updateMe = async (userId, data) => publicUser(await User.findByIdAndUpdate(userId, data, { new: true, runValidators: true }));
+const notifyAccount = async (userId, title, message) => {
+  try {
+    await createNotification({ user_id: userId, title, message, type: "system", isRead: false });
+  } catch (error) {
+    console.error("Account notification failed:", error.message);
+  }
+};
+
+export const updateMe = async (userId, data) => {
+  const user = await User.findById(userId);
+  if (!user) return null;
+  const labels = { full_name: "Họ tên", email: "Email", phone: "Số điện thoại" };
+  const before = Object.fromEntries(Object.keys(labels).map(key => [key, user[key]]));
+  for (const key of Object.keys(labels)) {
+    if (Object.hasOwn(data, key)) user[key] = data[key];
+  }
+  await user.validate();
+  const changed = Object.keys(labels).filter(key => (before[key] ?? "") !== (user[key] ?? ""));
+  if (!changed.length) return publicUser(user);
+  await user.save();
+  await notifyAccount(userId, "Cập nhật thông tin cá nhân thành công",
+    "Thông tin đã thay đổi: " + changed.map(key => labels[key]).join(", ") +
+    ". Nếu bạn không thực hiện thay đổi này, hãy liên hệ quản trị viên.");
+  return publicUser(user);
+};
 export const changePassword = async (userId, currentPassword, newPassword) => {
   const user = await User.findById(userId);
   if (!user || !await bcrypt.compare(currentPassword, user.password)) throw new Error("Incorrect password");
@@ -122,4 +147,6 @@ export const changePassword = async (userId, currentPassword, newPassword) => {
   await user.save();
   await Session.deleteMany({ user_id: userId });
   disconnectUser(userId);
+  await notifyAccount(userId, "Đổi mật khẩu thành công",
+    "Mật khẩu tài khoản đã được thay đổi. Các phiên đăng nhập cũ đã bị thu hồi. Nếu bạn không thực hiện thay đổi này, hãy liên hệ quản trị viên.");
 };
