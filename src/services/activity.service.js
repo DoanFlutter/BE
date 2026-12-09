@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Activity from "../models/activity.model.js";
 import Register from "../models/register.model.js";
+import Category from "../models/category.model.js";
 
 import { uploadImage } from "./cloudinary.service.js";
 
@@ -49,6 +50,8 @@ const withRegistration = async (activity, userId) => {
 };
 
 export const createActivity = async (data, file) => {
+  data = pickActivityFields(data);
+  await validateActivity(data);
   if (file) {
     const result = await uploadImage(file);
 
@@ -71,6 +74,10 @@ export const updateActivity = async (activityId, data, file) => {
     data.image_url = result.secure_url;
   }
 
+  data = pickActivityFields(data);
+  await validateActivity({ ...activity.toObject(), ...data });
+  const count = await Register.countDocuments({ activity_id: activityId, status: 'registered' });
+  if (Number(data.max_participants ?? activity.max_participants) < count) throw badRequest('Số lượng tối đa không được nhỏ hơn số sinh viên đã đăng ký');
   Object.assign(activity, data);
 
   await activity.save();
@@ -90,4 +97,30 @@ export const deleteActivity = async (activityId) => {
   });
 
   await Activity.findByIdAndDelete(activityId);
+};
+
+const badRequest = message => Object.assign(new Error(message), { status: 400 });
+const fields = ['category_id', 'title', 'description', 'content', 'image_url', 'location', 'start_time', 'end_time', 'registration_deadline', 'max_participants', 'status'];
+const pickActivityFields = data => Object.fromEntries(fields.filter(key => Object.hasOwn(data, key)).map(key => [key, data[key]]));
+
+const validateActivity = async data => {
+  if (!mongoose.isValidObjectId(data.category_id) || !await Category.exists({ _id: data.category_id })) throw badRequest('Danh mục không hợp lệ');
+  for (const key of ['title', 'content', 'location']) {
+    if (typeof data[key] !== 'string' || !data[key].trim()) throw badRequest('Vui lòng nhập đầy đủ tiêu đề, nội dung và địa điểm');
+  }
+  const start = new Date(data.start_time), end = new Date(data.end_time), deadline = new Date(data.registration_deadline);
+  if ([start, end, deadline].some(d => !Number.isFinite(d.getTime())) || !(deadline < start && start < end)) throw badRequest('Hạn đăng ký phải trước giờ bắt đầu và giờ kết thúc phải sau giờ bắt đầu');
+  if (!Number.isInteger(Number(data.max_participants)) || Number(data.max_participants) < 1) throw badRequest('Số lượng tối đa phải là số nguyên dương');
+  if (data.status != null && !['draft', 'ongoing', 'completed', 'cancelled'].includes(data.status)) throw badRequest('Trạng thái không hợp lệ');
+  if (data.image_url && (typeof data.image_url !== 'string' || !/^https?:\/\//i.test(data.image_url))) throw badRequest('URL hình ảnh không hợp lệ');
+};
+
+export const getParticipants = async activityId => {
+  if (!mongoose.isValidObjectId(activityId) || !await Activity.exists({ _id: activityId })) throw new Error('Activity not found');
+  const rows = await Register.find({ activity_id: activityId, status: 'registered' })
+    .populate({ path: 'user_id', select: 'student_code full_name email phone role', match: { role: 'student' } })
+    .sort({ updatedAt: -1 }).lean();
+  return rows.filter(row => row.user_id).map(row => ({
+    id: row._id, student: row.user_id, registered_at: row.updatedAt ?? row.createdAt,
+  }));
 };
